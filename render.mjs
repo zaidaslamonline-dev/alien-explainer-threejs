@@ -51,7 +51,16 @@ async function main() {
   });
 
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  page.on('console', (msg) => console.log('[PAGE]', msg.type(), msg.text()));
+  page.on('pageerror', (err) => console.error('[PAGEERROR]', err));
+
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+
+  // Pause auto-play BEFORE hiding .controls
+  await page.evaluate(() => {
+    const btn = document.getElementById('playBtn');
+    if (btn && btn.textContent.trim() === 'Pause') btn.click();
+  });
 
   await page.addStyleTag({
     content: `
@@ -64,8 +73,9 @@ async function main() {
     `,
   });
 
-  await page.click('#playBtn');
-  await page.waitForTimeout(500);
+  // Force Three.js renderer to resize to full 1080x1920
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.waitForTimeout(400);
 
   const hasAudio = fs.existsSync(AUDIO_PATH);
   const ffArgs = [
