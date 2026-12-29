@@ -51,12 +51,13 @@ async function main() {
   });
 
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  page.on('console', (msg) => console.log('[PAGE]', msg.type(), msg.text()));
-  page.on('pageerror', (err) => console.error('[PAGEERROR]', err));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') console.log('[PAGE ERROR]', msg.text());
+  });
+  page.on('pageerror', (err) => console.log('[UNCAUGHT]', err.message));
 
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
 
-  // Pause auto-play BEFORE hiding .controls
   await page.evaluate(() => {
     const btn = document.getElementById('playBtn');
     if (btn && btn.textContent.trim() === 'Pause') btn.click();
@@ -69,11 +70,9 @@ async function main() {
       .stage-wrap { width: 1080px !important; height: 1920px !important; max-width: none !important; border-radius: 0 !important; box-shadow: none !important; }
       .tag-pill { font-size: 28px !important; padding: 16px 36px !important; border-width: 3px !important; }
       .tag-dot { width: 16px !important; height: 16px !important; }
-      .vo-caption { font-size: 30px !important; padding: 16px 28px !important; }
+      .vo-caption { font-size: 30px !important; padding: 18px 30px !important; }
     `,
   });
-
-  // Force Three.js renderer to resize to full 1080x1920
   await page.evaluate(() => window.dispatchEvent(new Event('resize')));
   await page.waitForTimeout(400);
 
@@ -81,7 +80,7 @@ async function main() {
   const ffArgs = [
     '-y',
     '-f', 'image2pipe',
-    '-vcodec', 'png',
+    '-vcodec', 'mjpeg',
     '-r', String(FPS),
     '-i', '-',
   ];
@@ -89,7 +88,7 @@ async function main() {
   ffArgs.push(
     '-c:v', 'libx264',
     '-preset', 'medium',
-    '-crf', '20',
+    '-crf', '19',
     '-pix_fmt', 'yuv420p',
   );
   if (hasAudio) ffArgs.push('-c:a', 'aac', '-b:a', '192k', '-shortest');
@@ -101,14 +100,18 @@ async function main() {
   for (let f = 0; f < TOTAL_FRAMES; f++) {
     const t = f / FPS;
     await page.evaluate((sec) => {
-      const scrub = document.getElementById('scrub');
-      scrub.value = String(sec);
-      scrub.dispatchEvent(new Event('input'));
+      if (window.__renderAt) {
+        window.__renderAt(sec);
+      } else {
+        const scrub = document.getElementById('scrub');
+        scrub.value = String(sec);
+        scrub.dispatchEvent(new Event('input'));
+      }
     }, t);
 
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
 
-    const buf = await stage.screenshot({ type: 'png' });
+    const buf = await stage.screenshot({ type: 'jpeg', quality: 92 });
     const ok = ff.stdin.write(buf);
     if (!ok) await new Promise((r) => ff.stdin.once('drain', r));
 
