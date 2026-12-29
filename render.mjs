@@ -81,7 +81,7 @@ async function main() {
   await ensureAssets();
   const { server, port } = await startServer();
   const url = `http://127.0.0.1:${port}/`;
-  console.log(`Serving V3 scene at ${url}`);
+  console.log(`Serving V3.1 scene at ${url}`);
 
   const browser = await chromium.launch({
     headless: true,
@@ -137,8 +137,11 @@ async function main() {
 
   ff.stdin.end();
   await new Promise((res, rej) => ff.on('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}`)))));
-  await browser.close(); server.close();
+  await browser.close();
+  server.closeAllConnections?.();
+  server.close();
   console.log(`SUCCESS! Saved ${OUT_MP4}`);
+  process.exit(0);
 }
 
 main().catch((err) => { console.error(err); process.exit(1); });
