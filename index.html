@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Why Aliens Haven't Visited Earth — 3D PBR Explainer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #070a12;
+    color: #eaf2ff;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+  }
+  .stage-wrap {
+    position: relative;
+    height: min(calc(100vh - 118px), 860px);
+    aspect-ratio: 9 / 16;
+    max-width: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.10);
+    background: #02040a;
+  }
+  canvas#c {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas#c:active { cursor: grabbing; }
+
+  .tag-pill {
+    position: absolute;
+    top: 6.5%;
+    left: 50%;
+    transform: translateX(-50%) scale(0.92);
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(10, 16, 28, 0.82);
+    backdrop-filter: blur(8px);
+    border: 1.5px solid #ffcc58;
+    color: #f4f8ff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3), border-color 0.25s ease;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .tag-pill.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .tag-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #ffcc58;
+    box-shadow: 0 0 10px currentColor;
+  }
+
+  .tc-badge {
+    position: absolute;
+    top: 12px; right: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.52);
+    color: rgba(234,242,255,0.82);
+    pointer-events: none;
+    letter-spacing: 0.04em;
+  }
+  .vo-caption {
+    position: absolute;
+    bottom: 5.5%;
+    left: 6%;
+    right: 6%;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 1.38;
+    color: rgba(242, 247, 255, 0.92);
+    text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+    background: rgba(5, 9, 18, 0.45);
+    backdrop-filter: blur(4px);
+    padding: 6px 12px;
+    border-radius: 10px;
+    pointer-events: none;
+  }
+
+  .controls {
+    width: min(500px, 100%);
+    background: rgba(16, 22, 36, 0.9);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(12px);
+  }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  button, label.btn {
+    background: rgba(255,255,255,0.09);
+    color: #eef5ff;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  button:hover, label.btn:hover { background: rgba(255,255,255,0.16); }
+  button.primary { background: #2563eb; border-color: #3b82f6; }
+  button.primary:hover { background: #1d4ed8; }
+  button.rec.active { background: #dc2626; border-color: #f87171; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.72} }
+  input[type="range"] { flex: 1; accent-color: #38bdf8; height: 4px; cursor: pointer; }
+  .shots { display: flex; gap: 4px; justify-content: space-between; }
+  .shot-btn { flex: 1; padding: 4px 0; font-size: 11px; border-radius: 6px; text-align: center; }
+  .shot-btn.active { background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; color: #fff; }
+  #status { font-size: 11px; color: rgba(200,218,245,0.72); margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="c"></canvas>
+    <div id="tagPill" class="tag-pill"><span id="tagDot" class="tag-dot"></span><span id="tagText">2 TRILLION GALAXIES</span></div>
+    <div id="tc" class="tc-badge">00.0 / 49.1s</div>
+    <div id="voCap" class="vo-caption"></div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button id="playBtn" class="primary">Pause</button>
+      <button id="restartBtn">↺</button>
+      <input id="scrub" type="range" min="0" max="49.14" step="0.01" value="0" />
+      <label class="btn" title="Load your VO MP3/WAV to sync playback">
+        Audio
+        <input id="audioInput" type="file" accept="audio/*" hidden />
+      </label>
+      <button id="recBtn" class="rec" title="Record live 3D WebM video">● Rec</button>
+    </div>
+    <div class="row shots" id="shotStrip"></div>
+    <div class="row">
+      <button id="orbitToggle" style="font-size:11px;padding:4px 8px;">Orbit: Off</button>
+      <span id="status">Drag canvas to peek • Auto camera active</span>
+    </div>
+  </div>
+</div>
+
+<audio id="voAudio" preload="auto"></audio>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const DURATION = 49.14;
+const SHOTS = [
+  { id: 0, start: 0.00, end: 4.95, tag: "2 TRILLION GALAXIES", color: "#ffcc58",
+    vo: "Universe mein Doctor Strange ke 14 million futures se bhi zyada — do trillion galaxies hain.",
+    camA: [0, 1.4, 15.5], lookA: [0, 0, 0], camB: [1.6, 0.4, 9.8], lookB: [0, 0, 0], fov: 42 },
+  { id: 1, start: 4.95, end: 10.05, tag: "PORTALS: 0", color: "#ffa048",
+    vo: "Phir bhi aaj tak ek bhi alien ne Earth par portal nahi khola. Kyun?",
+    camA: [-4.5, 1.6, 11.5], lookA: [0, 0, 0], camB: [2.8, 0.5, 8.2], lookB: [0, 0, 0], fov: 38 },
+  { id: 2, start: 10.05, end: 16.80, tag: "SPEED LIMIT: C", color: "#5ae1ff",
+    vo: "Pehla reason: light ki speed limit. 65M light-years door se agar koi alien Tony Stark se bhi next-level telescope lagaye…",
+    camA: [-4.8, 2.5, 10.5], lookA: [0, 0, -2], camB: [3.2, 0.8, 8.6], lookB: [0.2, 0.2, -3], fov: 40 },
+  { id: 3, start: 16.80, end: 21.00, tag: "65M YRS AGO", color: "#ff8444",
+    vo: "…to use Avengers nahi, dinosaurs dikhenge, apna sabse bura din jeete hue.",
+    camA: [-3.2, 1.9, 12.2], lookA: [0, 1.2, 0], camB: [1.8, 1.2, 8.4], lookB: [0, 2.2, -2], fov: 42 },
+  { id: 4, start: 21.00, end: 25.60, tag: "RADIO: ~100 YRS", color: "#55e8f5",
+    vo: "Doosra reason: Deep Time. Hum insaanon ke paas radio sirf 100 saal se hai…",
+    camA: [-6.5, 4.2, 14.5], lookA: [0, 2.0, 0], camB: [5.5, 2.2, 11.5], lookB: [0, 3.2, 0], fov: 40 },
+  { id: 5, start: 25.60, end: 28.85, tag: "DEEP TIME", color: "#ffcc58",
+    vo: "…cosmic history mein Thanos ke ek snap se bhi chhota waqt.",
+    camA: [0, 4.6, 12.5], lookA: [0, 0.2, 0], camB: [1.4, 2.2, 8.8], lookB: [0, 0.4, 0], fov: 40 },
+  { id: 6, start: 28.85, end: 32.00, tag: "COSMIC ZOO", color: "#78dcff",
+    vo: "Teesra reason: shayad hum ek cosmic zoo hain.",
+    camA: [0, 2.2, 11.5], lookA: [0, 0.4, 0], camB: [-3.4, 3.2, 13.5], lookB: [0, 0.4, 0], fov: 40 },
+  { id: 7, start: 32.00, end: 38.00, tag: "INTERNET SCAN", color: "#48ebff",
+    vo: "Aliens ne humara internet scan kiya — billiyon ke coffee cup girane wale reels dekh rahe hain!",
+    camA: [-2.8, 1.4, 10.0], lookA: [0, 0.5, 0], camB: [2.6, 1.1, 8.4], lookB: [0, 0.5, 0], fov: 40 },
+  { id: 8, start: 38.00, end: 43.45, tag: "DOORS LOCKED", color: "#ff5c58",
+    vo: "Unhone spaceship ke darwaze lock kiye, Star-Lord ki tarah gaana bajaya, aur warp speed mein nikal gaye.",
+    camA: [0, 0.8, 9.2], lookA: [0, 0.2, 0], camB: [0.8, 0.4, 12.8], lookB: [0, 0.2, 0], fov: 44 },
+  { id: 9, start: 43.45, end: DURATION + 0.05, tag: "SIGNAL RETURN", color: "#ffb452",
+    vo: "Aur agar kisi din humare signals ka jawab de bhi diya… to dua karo woh Guardians hon, Thanos nahi.",
+    camA: [0, 2.8, 15.8], lookA: [0, 0.5, -2], camB: [0.8, 1.4, 10.6], lookB: [0, 0.8, -3], fov: 42 },
+];
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070f);
+scene.fog = new THREE.FogExp2(0x04070f, 0.015);
+
+const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 220);
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(rect.width, rect.height, false);
+  camera.aspect = rect.width / rect.height;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+const hemi = new THREE.HemisphereLight(0x88b8ff, 0x2a241b, 0.65);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+sun.position.set(10, 14, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x4cc9ff, 1.25);
+rim.position.set(-12, 6, -10);
+scene.add(rim);
+
+function makeEarthTex() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0f3868'; ctx.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 650; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(28,108,176,0.28)' : 'rgba(6,28,58,0.28)';
+    ctx.beginPath(); ctx.arc(Math.random()*512, Math.random()*256, 6+Math.random()*22, 0, Math.PI*2); ctx.fill();
+  }
+  const blobs = [[95,95,48,30],[145,170,26,45],[255,95,55,28],[275,155,34,40],[365,98,68,32],[425,185,30,18]];
+  blobs.forEach(([x,y,rx,ry]) => {
+    ctx.fillStyle = '#3f7d3a';
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, (Math.random()-0.5)*0.6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#6c7c48';
+    ctx.beginPath(); ctx.ellipse(x+8, y-4, rx*0.55, ry*0.5, 0.2, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.fillStyle = '#dce8f2'; ctx.fillRect(0, 0, 512, 16); ctx.fillRect(0, 240, 512, 16);
+  ctx.fillStyle = '#ffcf70';
+  for (let i = 0; i < 200; i++) {
+    const [bx, by] = blobs[i % blobs.length];
+    ctx.fillRect(bx + (Math.random()-0.5)*50, by + (Math.random()-0.5)*28, 1.5, 1.5);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeBrushedMetal(hexBase, hexLine) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = hexBase; ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 2) {
+    ctx.fillStyle = Math.random() > 0.5 ? hexLine : 'rgba(0,0,0,0.08)';
+    ctx.fillRect(0, y, 256, 1);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeRockTex() {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#6e5a47'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1800; i++) {
+    const s = 1 + Math.random()*5;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(135,112,88,0.4)' : 'rgba(52,40,30,0.38)';
+    ctx.fillRect(Math.random()*256, Math.random()*256, s, s);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const earthTex = makeEarthTex();
+const titaniumTex = makeBrushedMetal('#3a4250', 'rgba(180,200,220,0.12)');
+const goldTex = makeBrushedMetal('#c89c3b', 'rgba(255,235,150,0.22)');
+const rockTex = makeRockTex();
+
+const starGeo = new THREE.BufferGeometry();
+const starCount = 1600;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPos[i*3] = (Math.random() - 0.5) * 140;
+  starPos[i*3+1] = (Math.random() - 0.5) * 140;
+  starPos[i*3+2] = (Math.random() - 0.5) * 120 - 15;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xdceaff, size: 0.22, transparent: true, opacity: 0.85 }));
+scene.add(stars);
+
+function createEarth(r = 2.6) {
+  const g = new THREE.Group();
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 48, 48),
+    new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.62, metalness: 0.08 })
+  );
+  sphere.castShadow = true; sphere.receiveShadow = true;
+  g.add(sphere);
+  const atmo = new THREE.Mesh(
+    new THREE.SphereGeometry(r * 1.07, 48, 48),
+    new THREE.MeshBasicMaterial({ color: 0x4caeff, transparent: true, opacity: 0.16, side: THREE.BackSide })
+  );
+  g.add(atmo);
+  return { group: g, sphere };
+}
+
+const shotGroups = Array.from({ length: 10 }, () => {
+  const grp = new THREE.Group();
+  grp.visible = false;
+  scene.add(grp);
+  return grp;
+});
+
+const s0 = shotGroups[0];
+const s0Rings = [];
+const ringMat = new THREE.MeshStandardMaterial({ map: goldTex, metalness: 0.82, roughness: 0.24, emissive: 0x553300, emissiveIntensity: 0.45 });
+[3.4, 2.55, 1.75].forEach((rad, i) => {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.09 - i*0.015, 20, 96), ringMat);
+  s0.add(m); s0Rings.push(m);
+});
+const s0SparksGeo = new THREE.BufferGeometry();
+const spPos = new Float32Array(900 * 3);
+for (let i = 0; i < 900; i++) {
+  const arm = i % 3;
+  const r = Math.pow(Math.random(), 0.75) * 6.5;
+  const ang = arm * 2.094 + r * 0.72 + (Math.random()-0.5)*0.45;
+  spPos[i*3] = Math.cos(ang)*r;
+  spPos[i*3+1] = Math.sin(ang)*r*0.92;
+  spPos[i*3+2] = (Math.random()-0.5)*1.8 - 2.0;
+}
+s0SparksGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+const s0Galaxy = new THREE.Points(s0SparksGeo, new THREE.PointsMaterial({ color: 0xffd584, size: 0.14, transparent: true, opacity: 0.9 }));
+s0.add(s0Galaxy);
+
+const s1 = shotGroups[1];
+const s1Earth = createEarth(2.9);
+s1.add(s1Earth.group);
+const s1ScanRing = new THREE.Mesh(
+  new THREE.TorusGeometry(3.8, 0.035, 12, 96),
+  new THREE.MeshBasicMaterial({ color: 0xff9f40, transparent: true, opacity: 0.75 })
+);
+s1ScanRing.rotation.x = Math.PI * 0.42;
+s1.add(s1ScanRing);
+
+const s2 = shotGroups[2];
+const s2Scope = new THREE.Group();
+const hexMat = new THREE.MeshStandardMaterial({ map: goldTex, metalness: 0.88, roughness: 0.18 });
+for (let q = -2; q <= 2; q++) {
+  for (let r = -2; r <= 2; r++) {
+    if (Math.abs(q + r) <= 2) {
+      const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 6), hexMat);
+      hex.rotation.x = Math.PI / 2;
+      hex.position.set(q * 0.82 + r * 0.41, r * 0.71, 0);
+      s2Scope.add(hex);
+    }
+  }
+}
+const frameRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.55, 0.12, 16, 48),
+  new THREE.MeshStandardMaterial({ map: titaniumTex, metalness: 0.75, roughness: 0.35 })
+);
+s2Scope.add(frameRing);
+const sensorCore = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0x52e8ff })
+);
+sensorCore.position.z = 1.65;
+s2Scope.add(sensorCore);
+for (let i = 0; i < 3; i++) {
+  const ang = i * 2.094;
+  const strut = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.04, 2.75, 10),
+    new THREE.MeshStandardMaterial({ color: 0x6b7788, metalness: 0.7, roughness: 0.4 })
+  );
+  strut.position.set(Math.cos(ang)*1.25, Math.sin(ang)*1.25, 0.85);
+  strut.lookAt(0, 0, 1.65);
+  strut.rotateX(Math.PI / 2);
+  s2Scope.add(strut);
+}
+s2Scope.rotation.set(-0.22, 0.32, 0);
+s2.add(s2Scope);
+const s2Earth = createEarth(0.75);
+s2Earth.group.position.set(0.3, 3.6, -12);
+s2.add(s2Earth.group);
+const s2Photon = new THREE.Mesh(
+  new THREE.SphereGeometry(0.14, 16, 16),
+  new THREE.MeshBasicMaterial({ color: 0xaef6ff })
+);
+s2.add(s2Photon);
+
+const s3 = shotGroups[3];
+const s3Ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 40, 20, 20),
+  new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.92 })
+);
+s3Ground.rotation.x = -Math.PI / 2; s3Ground.position.y = -2.2; s3Ground.receiveShadow = true;
+s3.add(s3Ground);
+const s3Rex = new THREE.Group();
+const rexMat = new THREE.MeshStandardMaterial({ color: 0x454e3c, roughness: 0.78, metalness: 0.08 });
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.72, 1.7, 10, 16), rexMat);
+torso.position.set(0, -0.35, 0); torso.rotation.z = -0.38; s3Rex.add(torso);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 1.45), rexMat);
+head.position.set(-0.85, 1.15, 0.15); head.rotation.z = 0.25; s3Rex.add(head);
+const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.8, 12), rexMat);
+tail.position.set(1.5, -0.8, 0); tail.rotation.z = -1.78; s3Rex.add(tail);
+const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 1.8, 10), rexMat);
+legL.position.set(0.15, -1.3, 0.35); s3Rex.add(legL);
+const legR = legL.clone(); legR.position.z = -0.35; s3Rex.add(legR);
+s3Rex.position.set(0.8, 0, 1.8); s3Rex.rotation.y = 0.55;
+s3.add(s3Rex);
+const s3Meteor = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(0.95, 2),
+  new THREE.MeshStandardMaterial({ color: 0xff6a1a, emissive: 0xff4500, emissiveIntensity: 2.2, roughness: 0.5 })
+);
+s3.add(s3Meteor);
+const s3MeteorLight = new THREE.PointLight(0xff7b2c, 10, 28);
+s3.add(s3MeteorLight);
+
+const s4 = shotGroups[4];
+const s4Ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(50, 50),
+  new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.95 })
+);
+s4Ground.rotation.x = -Math.PI / 2; s4Ground.position.y = -2.2;
+s4.add(s4Ground);
+const dishMat = new THREE.MeshStandardMaterial({ color: 0xd0d7e2, metalness: 0.45, roughness: 0.4 });
+function makeDish(scale, x, z) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45*scale, 0.65*scale, 2.2*scale, 12), new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.7 }));
+  base.position.y = -1.1*scale; g.add(base);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(2.1*scale, 32, 16, 0, Math.PI*2, 0, Math.PI*0.42), dishMat);
+  bowl.material.side = THREE.DoubleSide; bowl.rotation.x = Math.PI * 0.72; bowl.position.y = 0.5*scale;
+  g.add(bowl); g.position.set(x, 0, z);
+  return g;
+}
+s4.add(makeDish(1.0, 0, 0));
+s4.add(makeDish(0.55, -4.6, -4.5));
+s4.add(makeDish(0.6, 4.8, -5.2));
+const s4Waves = [];
+for (let i = 0; i < 4; i++) {
+  const w = new THREE.Mesh(
+    new THREE.TorusGeometry(1.4, 0.045, 10, 64),
+    new THREE.MeshBasicMaterial({ color: 0x4ae8ff, transparent: true, opacity: 0.7 })
+  );
+  w.rotation.x = Math.PI / 2;
+  s4.add(w); s4Waves.push(w);
+}
+
+const s5 = shotGroups[5];
+const s5Disc = new THREE.Mesh(
+  new THREE.RingGeometry(0.4, 4.4, 64),
+  new THREE.MeshBasicMaterial({ color: 0x4c79c8, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+);
+s5Disc.rotation.x = -Math.PI / 2; s5Disc.position.y = -1.8;
+s5.add(s5Disc);
+const s5Sliver = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, 0.05, 1.5),
+  new THREE.MeshBasicMaterial({ color: 0x58f0ff })
+);
+s5Sliver.position.set(0.4, -1.75, 3.3);
+s5.add(s5Sliver);
+const s5Gauntlet = new THREE.Group();
+const palm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.0, 0.8), new THREE.MeshStandardMaterial({ map: goldTex, metalness: 0.85, roughness: 0.25 }));
+s5Gauntlet.add(palm);
+const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 1.8, 12), new THREE.MeshStandardMaterial({ map: titaniumTex, metalness: 0.7, roughness: 0.35 }));
+wrist.position.y = -1.6; s5Gauntlet.add(wrist);
+for (let i = 0; i < 4; i++) {
+  const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.95, 6, 10), new THREE.MeshStandardMaterial({ map: goldTex, metalness: 0.85, roughness: 0.25 }));
+  f.position.set(-0.55 + i*0.36, 1.45, 0.1);
+  f.rotation.x = i === 1 ? -0.35 : -0.8;
+  s5Gauntlet.add(f);
+}
+s5Gauntlet.position.y = 1.25;
+s5.add(s5Gauntlet);
+const s5Shock = new THREE.Mesh(
+  new THREE.TorusGeometry(0.5, 0.08, 12, 64),
+  new THREE.MeshBasicMaterial({ color: 0xffdd78, transparent: true, opacity: 0 })
+);
+s5Shock.position.set(0.1, 2.3, 0.4);
+s5.add(s5Shock);
+
+const s6 = shotGroups[6];
+const s6Earth = createEarth(1.55);
+s6Earth.group.position.y = 0.6;
+s6.add(s6Earth.group);
+const s6Dome = new THREE.Mesh(
+  new THREE.SphereGeometry(2.9, 40, 40),
+  new THREE.MeshPhysicalMaterial({ color: 0xcbeeff, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1, clearcoat: 1.0 })
+);
+s6Dome.position.y = 0.6;
+s6.add(s6Dome);
+const s6Cage = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(2.98, 1),
+  new THREE.MeshBasicMaterial({ color: 0x3b4858, wireframe: true, transparent: true, opacity: 0.55 })
+);
+s6Cage.position.y = 0.6;
+s6.add(s6Cage);
+const s6Ped = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.2, 2.8, 1.5, 16),
+  new THREE.MeshStandardMaterial({ map: titaniumTex, metalness: 0.72, roughness: 0.32 })
+);
+s6Ped.position.y = -2.5;
+s6.add(s6Ped);
+
+const s7 = shotGroups[7];
+const consoleDeck = new THREE.Mesh(
+  new THREE.BoxGeometry(7.2, 0.8, 3.2),
+  new THREE.MeshStandardMaterial({ map: titaniumTex, metalness: 0.65, roughness: 0.38 })
+);
+consoleDeck.position.set(0, -1.8, 1.4); consoleDeck.rotation.x = 0.22;
+s7.add(consoleDeck);
+const screenMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+const holoScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 5.2), screenMat);
+holoScreen.position.set(0, 1.0, 0);
+s7.add(holoScreen);
+s7.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(4.2, 5.2)), new THREE.LineBasicMaterial({ color: 0x67f3ff })).translateY(1.0));
+const s7Table = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.8), new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 }));
+s7Table.position.set(0, -0.3, 0.15);
+s7.add(s7Table);
+const s7Cup = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.52, 20), new THREE.MeshStandardMaterial({ color: 0xf4f4f6, roughness: 0.2 }));
+s7.add(s7Cup);
+const s7Cat = new THREE.Group();
+const catMat = new THREE.MeshStandardMaterial({ color: 0xe88936, roughness: 0.85 });
+s7Cat.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 20), catMat));
+const catHead = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 20), catMat); catHead.position.set(-0.35, 0.55, 0); s7Cat.add(catHead);
+s7Cat.position.set(0.65, 0.35, 0.2);
+s7.add(s7Cat);
+const s7ScanBar = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.1, 0.08),
+  new THREE.MeshBasicMaterial({ color: 0x99fbff, side: THREE.DoubleSide })
+);
+s7ScanBar.position.z = 0.08;
+s7.add(s7ScanBar);
+
+const s8 = shotGroups[8];
+const doorL = new THREE.Mesh(new THREE.BoxGeometry(2.8, 5.2, 0.45), new THREE.MeshStandardMaterial({ map: titaniumTex, metalness: 0.78, roughness: 0.36 }));
+doorL.position.set(-1.42, 0, 0); s8.add(doorL);
+const doorR = doorL.clone(); doorR.position.x = 1.42; s8.add(doorR);
+const s8LockRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.85, 0.11, 16, 48),
+  new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+);
+s8LockRing.position.z = 0.28;
+s8.add(s8LockRing);
+const s8WarpGeo = new THREE.BufferGeometry();
+const wCount = 240;
+const wArr = new Float32Array(wCount * 6);
+for (let i = 0; i < wCount; i++) {
+  const ang = Math.random() * Math.PI * 2;
+  const rad = 1.8 + Math.random() * 6.5;
+  const z = -Math.random() * 40;
+  wArr[i*6] = Math.cos(ang)*rad; wArr[i*6+1] = Math.sin(ang)*rad; wArr[i*6+2] = z;
+  wArr[i*6+3] = Math.cos(ang)*rad; wArr[i*6+4] = Math.sin(ang)*rad; wArr[i*6+5] = z + 3.5;
+}
+s8WarpGeo.setAttribute('position', new THREE.BufferAttribute(wArr, 3));
+const s8WarpLines = new THREE.LineSegments(s8WarpGeo, new THREE.LineBasicMaterial({ color: 0xaedcff, transparent: true, opacity: 0.85 }));
+s8.add(s8WarpLines);
+
+const s9 = shotGroups[9];
+const s9Earth = createEarth(2.2);
+s9Earth.group.position.set(0, -4.4, 2.2);
+s9.add(s9Earth.group);
+const shipMat = new THREE.MeshStandardMaterial({ map: titaniumTex, color: 0x2a313d, metalness: 0.82, roughness: 0.35 });
+function makeShip(x, y, z, sc) {
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.ConeGeometry(0.9*sc, 5.2*sc, 6), shipMat);
+  hull.rotation.z = Math.PI / 2; g.add(hull);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(1.4*sc, 0.25*sc, 4.4*sc), shipMat);
+  g.add(wing); g.position.set(x, y, z);
+  return g;
+}
+const s9Ship1 = makeShip(-3.4, 2.0, -4.5, 1.0);
+const s9Ship2 = makeShip(3.6, 2.8, -6.5, 1.2);
+s9Ship2.rotation.y = Math.PI;
+s9.add(s9Ship1, s9Ship2);
+const s9Signal = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.06, 0.06, 7.6, 12),
+  new THREE.MeshBasicMaterial({ color: 0xffb85c, transparent: true, opacity: 0.85 })
+);
+s9Signal.position.set(0.1, 2.4, -5.5); s9Signal.rotation.z = Math.PI / 2 - 0.1;
+s9.add(s9Signal);
+const s9Sonar = new THREE.Mesh(
+  new THREE.TorusGeometry(1.2, 0.05, 12, 64),
+  new THREE.MeshBasicMaterial({ color: 0x5ae1ff, transparent: true, opacity: 0.65 })
+);
+s9Sonar.position.set(0, 1.8, -4.0);
+s9.add(s9Sonar);
+
+const playBtn = document.getElementById('playBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scrub = document.getElementById('scrub');
+const tc = document.getElementById('tc');
+const tagPill = document.getElementById('tagPill');
+const tagText = document.getElementById('tagText');
+const tagDot = document.getElementById('tagDot');
+const voCap = document.getElementById('voCap');
+const shotStrip = document.getElementById('shotStrip');
+const audioInput = document.getElementById('audioInput');
+const voAudio = document.getElementById('voAudio');
+const recBtn = document.getElementById('recBtn');
+const orbitToggle = document.getElementById('orbitToggle');
+const statusEl = document.getElementById('status');
+
+SHOTS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'shot-btn'; b.textContent = i + 1; b.onclick = () => jumpTo(s.start);
+  shotStrip.appendChild(b);
+});
+const shotBtns = [...shotStrip.querySelectorAll('.shot-btn')];
+
+let t = 0, playing = true, activeShot = -1, manualOrbit = false, orbitYaw = 0, orbitPitch = 0, dragging = false, lastX = 0, lastY = 0;
+
+function jumpTo(newT) {
+  t = Math.max(0, Math.min(DURATION, newT));
+  scrub.value = t;
+  if (voAudio.src) { try { voAudio.currentTime = t; } catch {} }
+}
+
+playBtn.onclick = () => {
+  playing = !playing;
+  playBtn.textContent = playing ? 'Pause' : 'Play';
+  if (voAudio.src) { if (playing) voAudio.play().catch(()=>{}); else voAudio.pause(); }
+};
+restartBtn.onclick = () => {
+  jumpTo(0);
+  if (!playing) playBtn.click();
+  else if (voAudio.src) voAudio.play().catch(()=>{});
+};
+scrub.oninput = () => jumpTo(parseFloat(scrub.value));
+audioInput.onchange = (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  voAudio.src = URL.createObjectURL(f);
+  statusEl.textContent = 'Audio loaded: ' + f.name;
+  jumpTo(0);
+  if (playing) voAudio.play().catch(()=>{});
+};
+orbitToggle.onclick = () => { manualOrbit = !manualOrbit; orbitToggle.textContent = 'Orbit: ' + (manualOrbit ? 'On' : 'Off'); };
+canvas.addEventListener('pointerdown', (e) => { dragging = true; manualOrbit = true; orbitToggle.textContent = 'Orbit: On'; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('pointerup', () => dragging = false);
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  orbitYaw -= (e.clientX - lastX) * 0.006;
+  orbitPitch = Math.max(-0.8, Math.min(0.8, orbitPitch + (e.clientY - lastY) * 0.005));
+  lastX = e.clientX; lastY = e.clientY;
+});
+
+let recorder = null, recChunks = [];
+recBtn.onclick = () => {
+  if (recorder && recorder.state === 'recording') {
+    recorder.stop(); recBtn.classList.remove('active'); recBtn.textContent = '● Rec'; return;
+  }
+  try {
+    const stream = canvas.captureStream(30);
+    recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+    recChunks = [];
+    recorder.ondataavailable = (ev) => { if (ev.data.size > 0) recChunks.push(ev.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(recChunks, { type: 'video/webm' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'alien_explainer_3d_capture.webm'; a.click();
+      statusEl.textContent = 'Saved WebM capture!';
+    };
+    recorder.start(); recBtn.classList.add('active'); recBtn.textContent = '■ Stop'; statusEl.textContent = 'Recording live 3D canvas…';
+  } catch (err) { statusEl.textContent = 'Record not supported in this browser'; }
+};
+
+function ease(u) { return u * u * (3 - 2 * u); }
+let lastPerf = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastPerf) / 1000);
+  lastPerf = now;
+
+  if (playing) {
+    if (voAudio.src && !voAudio.paused) t = voAudio.currentTime;
+    else t += dt;
+    if (t >= DURATION) { t = 0; if (voAudio.src) { voAudio.currentTime = 0; voAudio.play().catch(()=>{}); } }
+    scrub.value = t;
+  }
+
+  let idx = SHOTS.findIndex(s => t >= s.start && t < s.end);
+  if (idx === -1) idx = SHOTS.length - 1;
+  const s = SHOTS[idx];
+  const u = Math.max(0, Math.min(1, (t - s.start) / (s.end - s.start)));
+  const eu = ease(u);
+
+  if (idx !== activeShot) {
+    activeShot = idx;
+    shotGroups.forEach((g, i) => g.visible = (i === idx));
+    shotBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    tagPill.classList.remove('show');
+    requestAnimationFrame(() => {
+      tagText.textContent = s.tag; tagPill.style.borderColor = s.color; tagDot.style.background = s.color;
+      tagPill.classList.add('show');
+    });
+    voCap.textContent = s.vo;
+  }
+
+  tc.textContent = `${t.toFixed(1).padStart(4, '0')} / ${DURATION.toFixed(1)}s`;
+  camera.fov = s.fov; camera.updateProjectionMatrix();
+  const cx = s.camA[0] + (s.camB[0] - s.camA[0]) * eu;
+  const cy = s.camA[1] + (s.camB[1] - s.camA[1]) * eu;
+  const cz = s.camA[2] + (s.camB[2] - s.camA[2]) * eu;
+  const lx = s.lookA[0] + (s.lookB[0] - s.lookA[0]) * eu;
+  const ly = s.lookA[1] + (s.lookB[1] - s.lookA[1]) * eu;
+  const lz = s.lookA[2] + (s.lookB[2] - s.lookA[2]) * eu;
+
+  if (manualOrbit) {
+    const dist = Math.hypot(cx - lx, cy - ly, cz - lz);
+    camera.position.set(lx + Math.sin(orbitYaw)*Math.cos(orbitPitch)*dist, ly + Math.sin(orbitPitch)*dist, lz + Math.cos(orbitYaw)*Math.cos(orbitPitch)*dist);
+  } else camera.position.set(cx, cy, cz);
+  camera.lookAt(lx, ly, lz);
+
+  stars.rotation.y = t * 0.015;
+  if (idx === 0) {
+    s0Rings.forEach((r, i) => { r.rotation.x = t*(0.45+i*0.2); r.rotation.y = t*(0.35-i*0.25); });
+    s0Galaxy.rotation.z = -t * 0.22;
+  } else if (idx === 1) {
+    s1Earth.sphere.rotation.y = t * 0.16;
+    const sc = 0.92 + 0.18 * ((t * 0.6) % 1);
+    s1ScanRing.scale.set(sc, sc, sc); s1ScanRing.material.opacity = 0.85 * (1 - ((t * 0.6) % 1));
+  } else if (idx === 2) {
+    s2Scope.rotation.y = 0.32 + Math.sin(t * 0.8) * 0.15; s2Earth.sphere.rotation.y = t * 0.25;
+    const p = (t * 0.65) % 1; s2Photon.position.set(0.3 - p * 0.3, 3.6 - p * 3.4, -12 + p * 13.5);
+  } else if (idx === 3) {
+    s3Meteor.position.set(-4.5 + u*4.2, 6.2 - u*4.6, -5.0 + u*4.0); s3Meteor.rotation.x = t * 1.4;
+    s3MeteorLight.position.copy(s3Meteor.position); s3Rex.rotation.y = 0.55 + Math.sin(t * 1.4) * 0.08;
+  } else if (idx === 4) {
+    s4Waves.forEach((w, i) => {
+      const p = ((t * 0.7 + i * 0.25) % 1);
+      w.position.y = 1.1 + p * 5.8; const sc = 0.6 + p * 2.2;
+      w.scale.set(sc, sc, 1); w.material.opacity = (1 - p) * 0.85;
+    });
+  } else if (idx === 5) {
+    s5Disc.rotation.z = t * 0.35; s5Gauntlet.position.y = 1.25 + Math.sin(t * 2.4) * 0.12;
+    const dtSnap = t - 26.85;
+    if (dtSnap >= 0 && dtSnap < 1.2) {
+      const k = dtSnap / 1.2; s5Shock.scale.setScalar(1 + k * 9.0); s5Shock.material.opacity = (1 - k) * 0.9;
+    } else s5Shock.material.opacity = 0;
+  } else if (idx === 6) {
+    s6Earth.sphere.rotation.y = t * 0.3; s6Cage.rotation.y = -t * 0.06;
+  } else if (idx === 7) {
+    const cu = (t * 0.55) % 1;
+    s7Cup.position.set(-0.35 - cu * 1.2, -0.02 - cu * cu * 2.2, 0.2); s7Cup.rotation.z = cu * 2.4;
+    s7Cat.position.x = 0.65 - Math.sin(cu * Math.PI) * 0.22; s7ScanBar.position.y = 3.2 - ((t * 0.9) % 1) * 4.6;
+  } else if (idx === 8) {
+    const lockClose = Math.min(1, u * 3.0);
+    doorL.position.x = -1.9 + lockClose * 0.48; doorR.position.x = 1.9 - lockClose * 0.48;
+    s8LockRing.material.color.setHex(lockClose > 0.95 ? (Math.sin(t * 14) > 0 ? 0xff2b20 : 0x881111) : 0xffaa33);
+    s8WarpLines.position.z = ((t * 24) % 40);
+  } else if (idx === 9) {
+    s9Earth.sphere.rotation.y = t * 0.15;
+    s9Ship1.position.y = 2.0 + Math.sin(t * 1.2) * 0.18; s9Ship2.position.y = 2.8 + Math.cos(t * 1.0) * 0.22;
+    const sp = (t * 0.55) % 1; s9Sonar.scale.setScalar(0.8 + sp * 4.2); s9Sonar.material.opacity = (1 - sp) * 0.72;
+  }
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
