@@ -81,7 +81,7 @@ async function main() {
   await ensureAssets();
   const { server, port } = await startServer();
   const url = `http://127.0.0.1:${port}/`;
-  console.log(`Serving V3.1 scene at ${url}`);
+  console.log(`Serving V4 scene at ${url}`);
 
   const browser = await chromium.launch({
     headless: true,
@@ -111,7 +111,8 @@ async function main() {
       .stage-wrap { width: 1080px !important; height: 1920px !important; max-width: none !important; border-radius: 0 !important; box-shadow: none !important; }
       .tag-pill { font-size: 28px !important; padding: 16px 36px !important; border-width: 3px !important; }
       .tag-dot { width: 16px !important; height: 16px !important; }
-      .vo-caption { font-size: 30px !important; padding: 18px 30px !important; }
+      .vo-caption { font-size: 54px !important; line-height: 1.18 !important; padding: 0 44px !important; bottom: 8.5% !important; }
+      .vo-caption .word { padding: 4px 10px !important; border-radius: 12px !important; }
     `,
   });
   await page.evaluate(() => window.dispatchEvent(new Event('resize')));
@@ -120,7 +121,7 @@ async function main() {
   const hasAudio = fs.existsSync(AUDIO_PATH);
   const ffArgs = ['-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', String(FPS), '-i', '-'];
   if (hasAudio) ffArgs.push('-i', AUDIO_PATH);
-  ffArgs.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p');
+  ffArgs.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p');
   if (hasAudio) ffArgs.push('-c:a', 'aac', '-b:a', '192k', '-shortest');
   ffArgs.push('-movflags', '+faststart', OUT_MP4);
 
