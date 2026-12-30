@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Why Aliens Haven't Visited Earth — V4.2 Polish GLB + NASA PBR 3D</title>
+<title>Why Aliens Haven't Visited Earth — V4.3 Final Polish GLB + NASA PBR 3D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -84,7 +84,7 @@
       <label class="btn">Audio<input id="audioInput" type="file" accept="audio/*" hidden /></label>
     </div>
     <div class="row shots" id="shotStrip"></div>
-    <div class="row"><span id="status">Loading V4.2 Polish GLB + NASA PBR assets…</span></div>
+    <div class="row"><span id="status">Loading V4.3 Final Polish GLB + NASA PBR assets…</span></div>
   </div>
 </div>
 <audio id="voAudio" preload="auto"></audio>
@@ -712,8 +712,8 @@ const s5Disc = new THREE.Mesh(
 s5Disc.rotation.x = -Math.PI / 2; s5Disc.position.y = -2.0; s5.add(s5Disc);
 
 const s5Gauntlet = new THREE.Group();
-const gGold = new THREE.MeshStandardMaterial({ map: goldTex, color: 0xf4c44e, metalness: 0.95, roughness: 0.20 });
-const gDarkGold = new THREE.MeshStandardMaterial({ map: goldTex, color: 0x8a5e18, metalness: 0.90, roughness: 0.30 });
+const gGold = new THREE.MeshStandardMaterial({ map: goldTex, color: 0xf4c44e, metalness: 0.78, roughness: 0.28, emissive: 0x3b2200, emissiveIntensity: 0.18 });
+const gDarkGold = new THREE.MeshStandardMaterial({ map: goldTex, color: 0xa67422, metalness: 0.72, roughness: 0.34, emissive: 0x261500, emissiveIntensity: 0.14 });
 const gBronze = new THREE.MeshStandardMaterial({ map: darkSteelTex, color: 0x3b2c1a, metalness: 0.88, roughness: 0.28 });
 
 const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 1.04, 1.85, 28), gDarkGold);
@@ -772,6 +772,12 @@ function makeFinger(baseX, baseY, lenArr, rad, curls) {
 const thumbGrp = makeFinger(0.88, -0.18, [0.48, 0.40], 0.185, [-0.30, -0.45]);
 thumbGrp.rotation.z = -0.78; thumbGrp.rotation.y = -0.35; s5Gauntlet.add(thumbGrp);
 s5Gauntlet.rotation.set(0.14, -0.22, 0.04); s5Gauntlet.position.y = 0.85; s5.add(s5Gauntlet);
+
+// Scoped warm front fill + subtle cyan bounce so Gauntlet faceplate pops like movie brass
+const s5FrontKey = new THREE.PointLight(0xffe0a8, 28, 14);
+s5FrontKey.position.set(0.8, 1.4, 3.8); s5.add(s5FrontKey);
+const s5LowFill = new THREE.PointLight(0x68d4ff, 10, 10);
+s5LowFill.position.set(-1.8, -1.2, 2.2); s5.add(s5LowFill);
 
 // Translucent expanding dual shockwave + golden ambient backglow
 const s5BackGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldGlowTex, blending: THREE.AdditiveBlending, opacity: 0.42, depthWrite: false }));
@@ -943,7 +949,7 @@ async function loadAllAssets() {
     const eng2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldGlowTex, blending: THREE.AdditiveBlending, depthWrite: false }));
     eng2.scale.set(2.2, 2.2, 1); eng2.position.set(1.8, 0, -0.5); s9Ship2.add(eng2); s9.add(s9Ship2);
   }
-  statusEl.textContent = 'V4.2 Polish GLB + NASA PBR Ready!';
+  statusEl.textContent = 'V4.3 Final Polish GLB + NASA PBR Ready!';
   window.__assetsReady = true;
   renderAtTime(t);
 }
