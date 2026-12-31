@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Why Aliens Haven't Visited Earth — V4.3 Final Polish GLB + NASA PBR 3D</title>
+<title>Why Aliens Haven't Visited Earth — V4.4 Final Polish GLB + NASA PBR 3D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -84,7 +84,7 @@
       <label class="btn">Audio<input id="audioInput" type="file" accept="audio/*" hidden /></label>
     </div>
     <div class="row shots" id="shotStrip"></div>
-    <div class="row"><span id="status">Loading V4.3 Final Polish GLB + NASA PBR assets…</span></div>
+    <div class="row"><span id="status">Loading V4.4 Polish GLB + NASA PBR assets…</span></div>
   </div>
 </div>
 <audio id="voAudio" preload="auto"></audio>
@@ -319,8 +319,8 @@ function makeHoloFeedTex() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 768);
   ctx.fillStyle = 'rgba(120, 240, 255, 0.05)';
   for (let y = 0; y < 768; y += 8) ctx.fillRect(0, y, 512, 2);
-  ctx.fillStyle = 'rgba(100, 245, 255, 0.96)'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('EARTH_INTERNET.SCAN', 30, 152);
-  ctx.fillStyle = 'rgba(255, 196, 86, 0.96)'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('● LIVE REEL #4,920,118', 30, 184);
+  ctx.fillStyle = 'rgba(100, 245, 255, 0.96)'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('EARTH_INTERNET.SCAN', 30, 168);
+  ctx.fillStyle = 'rgba(255, 196, 86, 0.96)'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('● LIVE REEL #4,920,118', 30, 200);
   for (let i = 0; i < 4; i++) {
     ctx.strokeStyle = 'rgba(120, 245, 255, 0.85)'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(462, 420 + i*74, 20, 0, Math.PI*2); ctx.stroke();
@@ -831,10 +831,10 @@ const holoScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 6.6), new THREE.M
 holoScreen.position.set(0, 0.4, -0.8); s7.add(holoScreen);
 const holoFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(4.46, 6.66)), new THREE.LineBasicMaterial({ color: 0x6ef7ff }));
 holoFrame.position.set(0, 0.4, -0.78); s7.add(holoFrame);
-const s7Table = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.22, 1.5), new THREE.MeshStandardMaterial({ color: 0x7c4e24, roughness: 0.56 }));
-s7Table.position.set(0.1, -0.45, 0.2); s7.add(s7Table);
-const s7ScanBar = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.08), new THREE.MeshBasicMaterial({ color: 0x99fbff, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-s7ScanBar.position.z = 0.7; s7.add(s7ScanBar);
+const s7Table = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.22, 1.5), new THREE.MeshStandardMaterial({ color: 0x7c4e24, roughness: 0.56 }));
+s7Table.position.set(1.0, -0.45, 0.2); s7.add(s7Table);
+const s7ScanBar = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.045), new THREE.MeshBasicMaterial({ color: 0x7ef2ff, transparent: true, opacity: 0.36, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+s7ScanBar.position.z = -0.76; s7.add(s7ScanBar);
 let s7CatObj = null, s7MugObj = null;
 
 // ============================================================
@@ -949,7 +949,7 @@ async function loadAllAssets() {
     const eng2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldGlowTex, blending: THREE.AdditiveBlending, depthWrite: false }));
     eng2.scale.set(2.2, 2.2, 1); eng2.position.set(1.8, 0, -0.5); s9Ship2.add(eng2); s9.add(s9Ship2);
   }
-  statusEl.textContent = 'V4.3 Final Polish GLB + NASA PBR Ready!';
+  statusEl.textContent = 'V4.4 Final Polish GLB + NASA PBR Ready!';
   window.__assetsReady = true;
   renderAtTime(t);
 }
@@ -1018,7 +1018,6 @@ function renderAtTime(sec) {
   camera.lookAt(s.lookA[0]+(s.lookB[0]-s.lookA[0])*eu, s.lookA[1]+(s.lookB[1]-s.lookA[1])*eu, s.lookA[2]+(s.lookB[2]-s.lookA[2])*eu);
 
   stars.rotation.y = t * 0.010;
-  starsHero.rotation.y = t * 0.008;
   earths.forEach((e) => { e.sphere.rotation.y = t * 0.16; if (e.clouds) e.clouds.rotation.y = t * 0.21; });
 
   if (idx === 0) {
@@ -1056,10 +1055,11 @@ function renderAtTime(sec) {
   } else if (idx === 7) {
     const cu = (t * 0.5) % 1;
     if (s7MugObj) {
-      const drop = cu > 0.35 ? Math.pow((cu - 0.35) / 0.65, 2) * 1.15 : 0;
-      const slide = cu * 0.72;
-      s7MugObj.position.set(-0.55 - slide, 0.12 - drop, 0.25);
-      s7MugObj.rotation.z = drop * 1.8;
+      const slide = Math.min(1, cu / 0.42) * 0.48 + Math.max(0, cu - 0.42) * 0.95;
+      const tip = cu > 0.34 ? Math.min(1, (cu - 0.34) / 0.14) : 0;
+      const drop = cu > 0.40 ? Math.pow((cu - 0.40) / 0.60, 2) * 1.85 : 0;
+      s7MugObj.position.set(-0.22 - slide, 0.12 - drop, 0.25);
+      s7MugObj.rotation.z = tip * 0.45 + drop * 1.45;
     }
     if (s7CatObj) s7CatObj.position.x = 0.82 - Math.sin(cu * Math.PI) * 0.22;
     s7ScanBar.position.y = 3.2 - ((t * 0.85) % 1) * 5.6;
